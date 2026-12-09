@@ -1,0 +1,57 @@
+# SlotMind — AI Re-Scheduling Engine
+
+One repository, everything in it: the spec, the backend, and (from Phase 6) the frontend.
+No submodules, no separate frontend repo, no generated code committed.
+
+```
+slotmind/
+├── docs/        spec pack — acceptance criteria, BDD, plan, prompts, ADR decisions
+├── backend/     Spring Boot 3.5 · Java 17 · Maven · H2 in-memory
+├── frontend/    React 18 + Vite + TypeScript            (Phase 6, P-33…P-37)
+└── ADR.md       final submission ADR                     (P-38, assembled from docs/ADR_DECISIONS.md)
+```
+
+## Quick start
+
+```bash
+cd backend
+mvn test                 # green with no LLM key and no network (AC-FND-01)
+mvn spring-boot:run      # http://localhost:8080
+```
+
+> **Port note:** on this machine `:8080` is taken by Apache `httpd`, so the app fails to bind with
+> `Web server failed to start. Port 8080 was already in use.` Run it with
+> `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` (or stop `httpd`) and point the
+> Vite proxy at the same port.
+
+## What works today
+
+| Area | State | Evidence |
+|---|---|---|
+| Boot + seed | App boots; `data.sql` loads Addendum A — 5 providers, 6 slots, 4 appointments, every slot in the future | `AC-FND-01`, `AC-FND-02` (`SeedContractTest`) |
+| Error contract | Every failure returns one envelope `{timestamp, status, code, message, path}`; no stack traces leak | `AC-FND-04` (`GlobalExceptionHandlerTest`) |
+| CORS | `http://localhost:5173` and `:4200` allowed for `GET, POST, PATCH, OPTIONS` | `AC-FND-05` |
+| Test harness | Loop's `TaskExecutor` is an injected bean, swappable for a synchronous one in tests | `AC-FND-06` (`SynchronousTaskExecutorTestConfig`) |
+
+Phases 1–7 (domain → engine → atomic accept → agentic loop → AI → UI → ADR) are next; see
+[`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
+
+## Seed reality
+
+The clinic has exactly **two** `OPEN` slots: `SLT-004` (PRV-002, SPECIALIST, +180m) and
+`SLT-005` (PRV-004, GENERAL, +150m). `PRV-001` owns `APT-001` and `APT-002` (both GENERAL), so both
+suggestions contend for `SLT-005` by design; `PRV-003` is the only PEDIATRIC clinician, so `APT-003`
+has zero alternates and must escalate as `NO_OPTION`.
+
+`backend/src/main/resources/data.sql` is **Addendum A and is never edited for a test** — test-specific
+rows come from the `TestData` fixture builder (P-04).
+
+## Conventions
+
+- Commit as `<type>(<area>): <behaviour> [AC-ID]`; every behavioural test's name carries its AC ID.
+- Red → green → refactor, one acceptance criterion at a time (`docs/PROMPTS.md`).
+- Keep it boring: no dependency is added until a prompt actually needs it.
+
+## Status of this build
+
+Prompts P-01…P-03 are complete and pushed; `mvn test` runs 12 tests green from a clean checkout.
