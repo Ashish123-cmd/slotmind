@@ -21,7 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * the slot's {@code version}, which only moves if Hibernate actually issued the {@code UPDATE}.
  *
  * <p>Uses the Addendum A pair the brief points at — {@code PRV-004} (GENERAL, AVAILABLE) and its open
- * slot {@code SLT-005} — so the test books real demo data, not a synthetic world.
+ * slot {@code SLT-005} — so the test books real demo data, not a synthetic world. The clinician is passed
+ * explicitly because booking carries the <em>requested</em> provider (P-08 rejects a slot that belongs to
+ * someone else, AC-DOM-09); here the request and the slot agree, which is the happy path.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -40,7 +42,7 @@ class AppointmentServiceBookingTest {
     void bookingOpenSlotConfirmsAppointmentAndBooksSlot() {
         assertThat(text("select status from slots where id = 'SLT-005'")).isEqualTo("OPEN");
 
-        Appointment booked = appointmentService.book(PATIENT, AppointmentType.ROUTINE, "SLT-005");
+        Appointment booked = appointmentService.book(PATIENT, AppointmentType.ROUTINE, "PRV-004", "SLT-005");
 
         assertThat(booked.getId()).isEqualTo("APT-005");
         assertThat(booked.getPatientName()).isEqualTo(PATIENT);
