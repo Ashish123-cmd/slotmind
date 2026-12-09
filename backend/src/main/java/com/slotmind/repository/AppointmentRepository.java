@@ -16,6 +16,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     /** Used by {@code AppointmentService} to mint the next {@code APT-nnn} id (P-07). */
     Optional<Appointment> findTopByOrderByIdDesc();
 
+    @Query("""
+            select a from Appointment a
+              join fetch a.provider
+              join fetch a.slot
+             where a.id = :id
+            """)
+    Optional<Appointment> findDetailedById(@Param("id") String id);
+
     /**
      * AC-DOM-12 — the single query behind {@code GET /appointments}: every filter is optional and they
      * compose. One derived-query name per combination would need seven methods ({@code findByStatus},

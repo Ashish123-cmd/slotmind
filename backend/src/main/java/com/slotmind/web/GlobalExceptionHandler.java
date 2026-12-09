@@ -1,6 +1,9 @@
 package com.slotmind.web;
 
 import com.slotmind.domain.exception.BookingRejectedException;
+import com.slotmind.domain.exception.IllegalStateTransition;
+import com.slotmind.domain.exception.ResourceNotFound;
+import com.slotmind.domain.exception.SuggestionConflict;
 import com.slotmind.web.dto.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -8,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -88,6 +92,36 @@ public class GlobalExceptionHandler {
                 ? HttpStatus.BAD_REQUEST
                 : HttpStatus.CONFLICT;
         return envelope(status, ex.code(), ex.getMessage(), request);
+    }
+
+    /**
+     * AC-API-01 / AC-FND-03: unknown provider or slot id returns 404 with the domain's code.
+     */
+    @ExceptionHandler(ResourceNotFound.class)
+    public ResponseEntity<ApiError> handleResourceNotFound(ResourceNotFound ex, HttpServletRequest request) {
+        return envelope(HttpStatus.NOT_FOUND, ex.code(), ex.getMessage(), request);
+    }
+
+    /**
+     * AC-DOM-05: an illegal state transition returns 409 and leaves the entity unchanged.
+     */
+    @ExceptionHandler(IllegalStateTransition.class)
+    public ResponseEntity<ApiError> handleIllegalStateTransition(IllegalStateTransition ex,
+                                                                 HttpServletRequest request) {
+        return envelope(HttpStatus.CONFLICT, ex.code(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(SuggestionConflict.class)
+    public ResponseEntity<ApiError> handleSuggestionConflict(SuggestionConflict ex,
+                                                             HttpServletRequest request) {
+        return envelope(HttpStatus.CONFLICT, ex.code(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> handleOptimisticLock(OptimisticLockingFailureException ex,
+                                                         HttpServletRequest request) {
+        return envelope(HttpStatus.CONFLICT, SuggestionConflict.SLOT_ALREADY_BOOKED,
+                "The appointment slot was booked by another request; refresh and try again", request);
     }
 
     /**

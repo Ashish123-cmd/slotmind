@@ -77,6 +77,15 @@ public class Appointment {
         this.status = this.status.transitionTo(target);
     }
 
+    public void rescheduleTo(Provider provider, Slot slot) {
+        Provider nextProvider = Objects.requireNonNull(provider, "appointment provider");
+        Slot nextSlot = Objects.requireNonNull(slot, "appointment slot");
+        AppointmentStatus nextStatus = status.transitionTo(AppointmentStatus.RESCHEDULED);
+        this.provider = nextProvider;
+        this.slot = nextSlot;
+        this.status = nextStatus;
+    }
+
     public boolean isConfirmed() {
         return status == AppointmentStatus.CONFIRMED;
     }

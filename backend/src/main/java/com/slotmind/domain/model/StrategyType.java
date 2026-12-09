@@ -10,5 +10,6 @@ package com.slotmind.domain.model;
 public enum StrategyType {
 
     RULE_BASED,
-    AI
+    AI,
+    ROOM_AWARE
 }
