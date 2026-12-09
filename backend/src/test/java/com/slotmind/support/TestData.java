@@ -6,6 +6,10 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+import com.slotmind.domain.model.AppointmentStatus;
+import com.slotmind.domain.model.ProviderStatus;
+import com.slotmind.domain.model.SlotStatus;
+
 /**
  * P-04 — AC-FND-02: the single place where test-specific rows are created.
  *
@@ -138,15 +142,20 @@ public final class TestData {
         }
 
         public ProviderFixture available() {
-            return status("AVAILABLE");
+            return status(ProviderStatus.AVAILABLE);
         }
 
         public ProviderFixture busy() {
-            return status("BUSY");
+            return status(ProviderStatus.BUSY);
         }
 
         public ProviderFixture offline() {
-            return status("OFFLINE");
+            return status(ProviderStatus.OFFLINE);
+        }
+
+        /** Typed overload (P-05) — prefer it over the raw string so a status cannot be misspelt. */
+        public ProviderFixture status(ProviderStatus status) {
+            return status(Objects.requireNonNull(status, "provider status").name());
         }
 
         public ProviderFixture status(String status) {
@@ -193,15 +202,20 @@ public final class TestData {
         }
 
         public SlotFixture open() {
-            return status("OPEN");
+            return status(SlotStatus.OPEN);
         }
 
         public SlotFixture booked() {
-            return status("BOOKED");
+            return status(SlotStatus.BOOKED);
         }
 
         public SlotFixture cancelled() {
-            return status("CANCELLED");
+            return status(SlotStatus.CANCELLED);
+        }
+
+        /** Typed overload (P-05) — prefer it over the raw string so a status cannot be misspelt. */
+        public SlotFixture status(SlotStatus status) {
+            return status(Objects.requireNonNull(status, "slot status").name());
         }
 
         public SlotFixture status(String status) {
@@ -283,19 +297,24 @@ public final class TestData {
         }
 
         public AppointmentFixture confirmed() {
-            return status("CONFIRMED");
+            return status(AppointmentStatus.CONFIRMED);
         }
 
         public AppointmentFixture reschedulePending() {
-            return status("RESCHEDULE_PENDING");
+            return status(AppointmentStatus.RESCHEDULE_PENDING);
         }
 
         public AppointmentFixture rescheduled() {
-            return status("RESCHEDULED");
+            return status(AppointmentStatus.RESCHEDULED);
         }
 
         public AppointmentFixture completed() {
-            return status("COMPLETED");
+            return status(AppointmentStatus.COMPLETED);
+        }
+
+        /** Typed overload (P-05) — prefer it over the raw string so a status cannot be misspelt. */
+        public AppointmentFixture status(AppointmentStatus status) {
+            return status(Objects.requireNonNull(status, "appointment status").name());
         }
 
         public AppointmentFixture status(String status) {
