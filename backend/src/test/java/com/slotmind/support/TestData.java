@@ -7,8 +7,10 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 import com.slotmind.domain.model.AppointmentStatus;
+import com.slotmind.domain.model.AppointmentType;
 import com.slotmind.domain.model.ProviderStatus;
 import com.slotmind.domain.model.SlotStatus;
+import com.slotmind.domain.model.Specialty;
 
 /**
  * P-04 — AC-FND-02: the single place where test-specific rows are created.
@@ -125,15 +127,20 @@ public final class TestData {
         }
 
         public ProviderFixture general() {
-            return specialty("GENERAL");
+            return specialty(Specialty.GENERAL);
         }
 
         public ProviderFixture specialist() {
-            return specialty("SPECIALIST");
+            return specialty(Specialty.SPECIALIST);
         }
 
         public ProviderFixture pediatric() {
-            return specialty("PEDIATRIC");
+            return specialty(Specialty.PEDIATRIC);
+        }
+
+        /** Typed overload (P-06) — prefer it over the raw string so a specialty cannot be misspelt. */
+        public ProviderFixture specialty(Specialty specialty) {
+            return specialty(Objects.requireNonNull(specialty, "provider specialty").name());
         }
 
         public ProviderFixture specialty(String specialty) {
@@ -261,15 +268,20 @@ public final class TestData {
         }
 
         public AppointmentFixture routine() {
-            return type("ROUTINE");
+            return type(AppointmentType.ROUTINE);
         }
 
         public AppointmentFixture urgent() {
-            return type("URGENT");
+            return type(AppointmentType.URGENT);
         }
 
         public AppointmentFixture followUp() {
-            return type("FOLLOW_UP");
+            return type(AppointmentType.FOLLOW_UP);
+        }
+
+        /** Typed overload (P-06) — prefer it over the raw string so a type cannot be misspelt. */
+        public AppointmentFixture type(AppointmentType appointmentType) {
+            return type(Objects.requireNonNull(appointmentType, "appointment type").name());
         }
 
         public AppointmentFixture type(String appointmentType) {
