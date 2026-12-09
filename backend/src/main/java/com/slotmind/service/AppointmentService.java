@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -90,6 +91,26 @@ public class AppointmentService {
                 LocalDateTime.now());
 
         return appointmentRepository.save(appointment);
+    }
+
+    /**
+     * AC-DOM-12 — the read side of the booking aggregate: filter by status, then optionally narrow by
+     * clinician and type. All three are optional and compose, because the desk asks "what is pending?"
+     * (status only), "what is pending for Dr. Chen?" and "what is pending and urgent?" with one endpoint.
+     *
+     * <p>A blank {@code providerId} (an empty query parameter) means "no filter", not "no rows" — the
+     * former is what a browser sends for an untouched dropdown.
+     *
+     * <p>Read-only and short-lived on purpose: the query fetches the linked clinician and slot, and the
+     * caller maps them to ids afterwards (AC-API-06).
+     */
+    @Transactional(readOnly = true)
+    public List<Appointment> find(AppointmentStatus status, String providerId, AppointmentType type) {
+        return appointmentRepository.search(status, blankToNull(providerId), type);
+    }
+
+    private static String blankToNull(String providerId) {
+        return providerId == null || providerId.isBlank() ? null : providerId.trim();
     }
 
     /**

@@ -1,15 +1,20 @@
 package com.slotmind.web;
 
 import com.slotmind.domain.model.Appointment;
+import com.slotmind.domain.model.AppointmentStatus;
+import com.slotmind.domain.model.AppointmentType;
 import com.slotmind.service.AppointmentService;
 import com.slotmind.web.dto.AppointmentResponse;
 import com.slotmind.web.dto.BookingRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -41,5 +46,20 @@ public class AppointmentController {
                 booking.patientName(), booking.appointmentType(), booking.providerId(), booking.slotId());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(AppointmentResponse.from(appointment));
+    }
+
+    /**
+     * AC-DOM-12 — the desk's appointment list. Filters are optional and compose: the pending lane calls
+     * {@code ?status=RESCHEDULE_PENDING}, a provider panel adds {@code &providerId=PRV-001}, an urgency
+     * view adds {@code &type=URGENT}. An unknown token (e.g. {@code ?status=NOPE}) is rejected by the
+     * argument resolver and reaches the client as {@code 400 VALIDATION_FAILED}.
+     */
+    @GetMapping("/appointments")
+    public List<AppointmentResponse> list(@RequestParam(required = false) AppointmentStatus status,
+                                          @RequestParam(required = false) String providerId,
+                                          @RequestParam(required = false) AppointmentType type) {
+        return appointmentService.find(status, providerId, type).stream()
+                .map(AppointmentResponse::from)
+                .toList();
     }
 }
