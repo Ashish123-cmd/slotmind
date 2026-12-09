@@ -7,11 +7,30 @@ No submodules, no separate frontend repo, no generated code committed.
 slotmind/
 ├── docs/        spec pack — acceptance criteria, BDD, plan, prompts, ADR decisions
 ├── backend/     Spring Boot 3.5 · Java 17 · Maven · H2 in-memory
-├── frontend/    React 18 + Vite + TypeScript            (Phase 6, P-33…P-37)
+├── frontend/    React 19 + Vite + TypeScript            (Phase 6, P-33…P-37)
 └── ADR.md       final submission ADR                     (P-38, assembled from docs/ADR_DECISIONS.md)
 ```
 
 ## Quick start
+
+### One command (integrated setup)
+
+```powershell
+.\start.ps1
+```
+
+From the repo root, `start.ps1` picks a free backend port (`8080`, else `8081`…`8090`), installs
+`frontend/node_modules` if it is missing, boots Spring Boot until `GET /providers` answers, then runs
+Vite with the proxy pointed at that port. Open <http://localhost:5173>. `Ctrl+C` stops Vite and the
+backend; `.\start.ps1 -Stop` kills a backend left behind by an interrupted run. Other switches:
+`-BackendPort 8081`, `-FrontendPort 5173`, `-SkipInstall`. Backend logs land in `.logs/`.
+
+> **Execution policy:** if PowerShell refuses the script, run it once via
+> `powershell -ExecutionPolicy Bypass -File .\start.ps1`.
+
+### Manual (two terminals)
+
+Terminal 1:
 
 ```bash
 cd backend
@@ -19,10 +38,20 @@ mvn test                 # green with no LLM key and no network (AC-FND-01)
 mvn spring-boot:run      # http://localhost:8080
 ```
 
+Terminal 2:
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev           # http://localhost:5173
+npm.cmd test              # frontend tests
+```
+
 > **Port note:** on this machine `:8080` is taken by Apache `httpd`, so the app fails to bind with
 > `Web server failed to start. Port 8080 was already in use.` Run it with
-> `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` (or stop `httpd`) and point the
-> Vite proxy at the same port.
+> `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` and start Vite with
+> `VITE_BACKEND_URL=http://localhost:8081 npm.cmd run dev` (`vite.config.ts` reads that variable,
+> defaulting to `:8080`). `start.ps1` does both automatically.
 
 ## What works today
 
@@ -40,10 +69,10 @@ mvn spring-boot:run      # http://localhost:8080
 | Atomic accept | Accepting performs four moves in one transaction — appointment → `RESCHEDULED`, old slot → `OPEN`, new slot → `BOOKED`, suggestion → `ACCEPTED` — supersedes pending siblings, and turns two colliding accepts into exactly one `200` and one `409` | `AC-CONC-01`…`AC-CONC-12` (`SuggestAndAcceptServiceTest`, `ConcurrentAcceptTest`, `AcceptRollbackTest`) |
 | AI strategy | Two prompts (offline vs cancelled), tolerant JSON parsing, validation against live data, reasoning sanitiser; no key, a gateway failure or unusable output degrades to the rule engine with `strategyUsed = RULE_BASED, degraded = true` | `AC-AI-01`…`AC-AI-10`, `AC-AGT-09` (`AiSchedulingStrategyTest`, `AiFallbackIntegrationTest`) |
 | Agentic loop | `PATCH /providers/{id}/status {OFFLINE}` fans out **after commit** over that clinician's `CONFIRMED` appointments on an injected `TaskExecutor` (PATCH returns before any suggestion exists); a cancelled slot reuses the same pipeline; the same reason is deduped; zero candidates produces a no-option escalation card; one failing appointment cannot stop the batch | `AC-AGT-01`…`AC-AGT-14` (`com.slotmind.agent.*Test`) |
+| Front desk | Responsive dashboard polls appointments, suggestions, providers, and slots; accept/reject, offline trigger, conflicts, and retry/empty/loading states are exercised with HTTP-mocked UI tests | `AC-UI-01`…`AC-UI-10` (`frontend/src/App.test.tsx`, `frontend/src/hooks/usePolling.test.tsx`) |
 
-Phases 0–5 of the backend (P-01…P-32) are complete. Next are Phase 6 — the front-desk UI (P-33…P-37) —
-and Phase 7 — `ADR.md` and the demo script (P-38); see
-[`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
+The current working tree includes Phase 7's final architecture record and five-minute demo at
+[`ADR.md`](ADR.md). See [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) for the original plan.
 
 ## Seed reality
 
@@ -63,7 +92,5 @@ rows come from the `TestData` fixture builder (P-04).
 
 ## Status of this build
 
-Prompts P-01…P-32 are complete and pushed; `mvn test` runs 117 tests green from a clean checkout with no
-API key and no network. The agentic loop (Phase 4) is the newest piece: it is the only part of the build
-whose tests must commit, so `com.slotmind.agent.*Test` restores Addendum A in `@BeforeEach` instead of
-rolling a test transaction back, and one of them (AC-AGT-01) asserts real asynchrony with Awaitility.
+The current working tree contains the Phase 0–7 implementation. `mvn test` runs 122 backend tests green
+without an LLM key; the frontend has 7 passing tests and a successful production build.

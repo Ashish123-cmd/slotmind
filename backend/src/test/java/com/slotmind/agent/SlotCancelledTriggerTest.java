@@ -7,9 +7,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * P-24 — AC-AGT-06: the slot-cancelled trigger goes through the <em>same</em> pipeline as the offline one.
@@ -42,6 +46,19 @@ class SlotCancelledTriggerTest extends AgentLoopTestSupport {
     @DisplayName("AC-AGT-06 cancelling an unbooked slot suggests nothing")
     void cancellingAnOpenSlotCreatesNothing() throws Exception {
         patchSlotStatus("SLT-005", "CANCELLED");
+
+        assertThat(suggestionCount()).isZero();
+        assertThat(appointmentStatus("APT-001")).isEqualTo("CONFIRMED");
+    }
+
+    @Test
+    @DisplayName("AC-AGT-14 cancelling an unknown slot returns 404 and triggers nothing")
+    void unknownSlotDoesNotTriggerTheLoop() throws Exception {
+        mvc.perform(patch("/slots/SLT-999/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"CANCELLED\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("SLOT_NOT_FOUND"));
 
         assertThat(suggestionCount()).isZero();
         assertThat(appointmentStatus("APT-001")).isEqualTo("CONFIRMED");

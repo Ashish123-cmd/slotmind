@@ -192,10 +192,10 @@ public class SuggestService {
      * Mints the next {@code SUG-nnn} from the highest id present, mirroring the appointment series.
      *
      * <p>Assigned rather than generated because the demo reads ids aloud and the three-digit width keeps
-     * them sortable. The read-then-write is safe for the loop as built — one trigger's fan-out runs
-     * sequentially on a single worker — but two <em>simultaneous</em> triggers could mint the same id; the
-     * loser's transaction is isolated per appointment (AC-AGT-12) and logged rather than lost silently.
-     * A sequence would remove the caveat and is noted as a sprint-2 item.
+     * them sortable. The read-then-write is not atomic across threads, so two overlapping triggers can
+     * choose the same id; the loop's dispatcher treats that as a retryable collision rather than a lost
+     * patient (see {@code TriggerDispatcher#processOne}). A database sequence would remove the retry and is
+     * the sprint-2 change.
      */
     private String nextSuggestionId() {
         int next = suggestionRepository.findTopByOrderByIdDesc()

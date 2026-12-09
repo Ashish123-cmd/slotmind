@@ -1,10 +1,12 @@
 package com.slotmind.agent;
 
 import com.slotmind.domain.model.RescheduleSuggestion;
+import com.slotmind.domain.model.TriggerReason;
 import com.slotmind.service.SuggestService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 import java.util.Objects;
@@ -43,6 +45,9 @@ public class TriggerDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(TriggerDispatcher.class);
 
+    /** Bounded on purpose: a persistent constraint problem must not become an infinite retry loop. */
+    private static final int MAX_ID_ATTEMPTS = 3;
+
     private final TaskExecutor taskExecutor;
     private final SuggestService suggestService;
 
@@ -75,20 +80,45 @@ public class TriggerDispatcher {
 
     private void runBatch(TriggerContext context) {
         for (String appointmentId : context.appointmentIds()) {
+            processOne(context.reason(), appointmentId);
+        }
+    }
+
+    /**
+     * AC-AGT-12 — one appointment, isolated.
+     *
+     * <p>The retry is for one specific, expected collision: suggestion ids are minted as "highest + 1",
+     * so two fan-outs that overlap (a coordinator setting a clinician offline while the previous batch is
+     * still running, or a manual suggest racing the loop) can choose the same id. The loser's transaction
+     * rolls back cleanly, so re-running it in a fresh transaction is safe and costs one round trip —
+     * infinitely better than dropping that patient because of an id counter. Any other failure is logged
+     * once and the batch moves on.
+     */
+    private void processOne(TriggerReason triggerReason, String appointmentId) {
+        for (int attempt = 1; attempt <= MAX_ID_ATTEMPTS; attempt++) {
             try {
-                suggestService.suggestForTrigger(appointmentId, context.reason())
-                        .ifPresent(suggestion -> logCreated(context, suggestion));
+                suggestService.suggestForTrigger(appointmentId, triggerReason)
+                        .ifPresent(suggestion -> logCreated(triggerReason, suggestion));
+                return;
+            } catch (DataIntegrityViolationException ex) {
+                if (attempt == MAX_ID_ATTEMPTS) {
+                    log.error("agent gave up on appointment {} after {} because suggestion ids kept colliding",
+                            appointmentId, triggerReason, ex);
+                    return;
+                }
+                log.warn("suggestion id collided while re-scheduling {} after {}; retrying ({}/{})",
+                        appointmentId, triggerReason, attempt, MAX_ID_ATTEMPTS);
             } catch (RuntimeException ex) {
-                // AC-AGT-12: caught per appointment, logged with the id, batch continues.
                 log.error("agent could not re-schedule appointment {} after {}; continuing the batch",
-                        appointmentId, context.reason(), ex);
+                        appointmentId, triggerReason, ex);
+                return;
             }
         }
     }
 
-    private static void logCreated(TriggerContext context, RescheduleSuggestion suggestion) {
+    private static void logCreated(TriggerReason triggerReason, RescheduleSuggestion suggestion) {
         log.info("agent created {} for appointment {} after {}", suggestion.getId(),
-                suggestion.getAppointmentId(), context.reason());
+                suggestion.getAppointmentId(), triggerReason);
     }
 }
 
