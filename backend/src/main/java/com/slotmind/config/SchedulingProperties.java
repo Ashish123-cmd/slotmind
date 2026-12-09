@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 public class SchedulingProperties {
 
     private StrategyType strategy = StrategyType.RULE_BASED;
+    private Ai ai = new Ai();
 
     public StrategyType getStrategy() {
         return strategy;
@@ -18,4 +19,23 @@ public class SchedulingProperties {
         this.strategy = strategy == null ? StrategyType.RULE_BASED : strategy;
     }
 
+    public Ai getAi() {
+        return ai;
+    }
+
+    public void setAi(Ai ai) {
+        this.ai = ai == null ? new Ai() : ai;
+    }
+
+    public static class Ai {
+        private boolean enabled;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+    }
 }

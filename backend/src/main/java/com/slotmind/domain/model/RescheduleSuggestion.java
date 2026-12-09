@@ -60,6 +60,9 @@ public class RescheduleSuggestion {
     @Column(name = "strategy_used", length = 16, nullable = false)
     private StrategyType strategyUsed;
 
+    @Column(name = "degraded", nullable = false)
+    private boolean degraded;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -71,6 +74,14 @@ public class RescheduleSuggestion {
                                 String alternateProviderId, double confidence, String reasoning,
                                 SuggestionStatus status, TriggerReason triggerReason,
                                 StrategyType strategyUsed, LocalDateTime createdAt) {
+        this(id, appointmentId, recommendedSlotId, alternateProviderId, confidence, reasoning, status,
+                triggerReason, strategyUsed, false, createdAt);
+    }
+
+    public RescheduleSuggestion(String id, String appointmentId, String recommendedSlotId,
+                                String alternateProviderId, double confidence, String reasoning,
+                                SuggestionStatus status, TriggerReason triggerReason,
+                                StrategyType strategyUsed, boolean degraded, LocalDateTime createdAt) {
         this.id = Objects.requireNonNull(id, "suggestion id");
         this.appointmentId = Objects.requireNonNull(appointmentId, "suggestion appointmentId");
         this.recommendedSlotId = recommendedSlotId;
@@ -80,6 +91,7 @@ public class RescheduleSuggestion {
         this.status = Objects.requireNonNull(status, "suggestion status");
         this.triggerReason = Objects.requireNonNull(triggerReason, "suggestion triggerReason");
         this.strategyUsed = Objects.requireNonNull(strategyUsed, "suggestion strategyUsed");
+        this.degraded = degraded;
         this.createdAt = Objects.requireNonNull(createdAt, "suggestion createdAt");
     }
 
@@ -127,6 +139,10 @@ public class RescheduleSuggestion {
 
     public StrategyType getStrategyUsed() {
         return strategyUsed;
+    }
+
+    public boolean isDegraded() {
+        return degraded;
     }
 
     public LocalDateTime getCreatedAt() {
