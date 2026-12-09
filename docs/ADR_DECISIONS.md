@@ -18,7 +18,7 @@ Two sections:
 | D-5 | No candidate slot at all (PRV-003 PEDIATRIC offline) — silence or escalation? | **Never silent.** Persist a `PENDING` `no-option` suggestion: `recommendedSlotId = null`, `confidence = 0.0`, reasoning "…no clinician in this specialty has availability today; please call the patient to rebook manually." UI renders it in a red "needs manual outreach" lane. | The brief's whole premise is "it fails silently when the clinic is busy". A blank screen would repeat that bug. AC-AGT-10. |
 | D-6 | `confidence` semantics across strategies. | `double` in `[0,1]`, clamped at the boundary. Rule-based is computed, not invented: `0.9` same-provider-nearest, minus `0.15` per degraded step (specialty fallback, contention, duration tightness); AI supplies its own and it is clamped. `confidence < 0.6` ⇒ UI shows an amber "verify with patient" flag. | Makes rule-based and AI outputs directly comparable in the same list. AC-DOM-15. |
 | D-7 | What closes *other* pending suggestions for the same appointment when one is accepted? | New terminal status **`SUPERSEDED`** (system closure), distinct from a human `REJECTED`. | `PENDING→ACCEPTED|REJECTED` stays intact per the brief; `SUPERSEDED` is an additive extension that keeps the audit trail honest. AC-DOM-04, AC-CONC-06. |
-| D-8 | Two triggers, one loop or two? | **One `RescheduleAgent` with a shared handler; two thin `@TransactionalEventListener(AFTER_COMMIT)` methods that build a `TriggerContext(triggerReason, affectedAppointmentIds)` and hand off to the same async path.** | Design Depth AGT-1. Offline fans out (N appointments), cancelled is N=1, so the per-appointment work is identical; only the prompt differs (D-10). AFTER_COMMIT prevents the worker reading uncommitted state. AC-AGT-11. |
+| D-8 | Two triggers, one loop or two? | **One `RescheduleAgent` with a shared handler; two thin `@TransactionalEventListener(AFTER_COMMIT)` methods that each describe a `TriggerContext(triggerReason, affectedAppointmentIds)` and hand it to the same async path — the ids themselves are resolved on the worker, so the request thread does no post-commit JPA work.** | Design Depth AGT-1. Offline fans out (N appointments), cancelled is N=1, so the per-appointment work is identical; only the prompt differs (D-10). AFTER_COMMIT prevents the worker reading uncommitted state. AC-AGT-11, AC-AGT-01. |
 | D-9 | Booking with an `OFFLINE` provider — allowed or not? | **Rejected (409 `PROVIDER_OFFLINE`).** | Booking a patient onto a clinician who is out creates the exact problem the product exists to solve. |
 | D-10 | `BUSY` vs `OFFLINE`. | Only `OFFLINE` triggers the loop. `BUSY` is normal in-clinic load. | Seed has 3 `BUSY` providers — a false positive here would make every demo noisy. AC-AGT-05. |
 
@@ -98,14 +98,15 @@ Under heavy contention a coordinator sees a conflict message — which is the *c
 suggestions asynchronously, both must dedupe, both must degrade on AI failure.
 
 **Options.** (a) Two separate handlers. (b) One generic handler keyed only on ids. (c) One `RescheduleAgent` with a
-shared per-appointment pipeline, fed by two thin `@TransactionalEventListener` methods that each build a
+shared per-appointment pipeline, fed by two thin `@TransactionalEventListener` methods that each describe a
 `TriggerContext(triggerReason, appointmentIds)`.
 
 **Decision.** (c). The *per-appointment work is identical* — the shared method says so in a comment — and only the
 prompt differs, which is a strategy concern, not a loop concern. `AFTER_COMMIT` listeners guarantee the worker never
-reads a rolled-back status change; the fan-out runs on an injected `TaskExecutor` so endpoints return immediately;
-each appointment is wrapped in its own try/catch so one failure cannot abort the batch; duplicates are suppressed by
-`existsByAppointmentIdAndTriggerReasonAndStatus(id, reason, PENDING)`.
+reads a rolled-back status change; the fan-out runs on an injected `TaskExecutor` so endpoints return immediately, and
+the listener passes the affected-appointment query to that worker as a supplier, so the committing thread performs no
+JPA work inside its own after-commit callback; each appointment is wrapped in its own try/catch so one failure cannot
+abort the batch; duplicates are suppressed by `existsByAppointmentIdAndTriggerReasonAndStatus(id, reason, PENDING)`.
 
 **Tradeoffs.** A rollback means "the loop never runs and nobody is told" — acceptable, because the status change
 failed too, so no suggestion is expected. A hard crash between commit and dispatch loses the work (no outbox yet);
