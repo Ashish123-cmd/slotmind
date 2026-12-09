@@ -77,9 +77,10 @@ The current working tree includes Phase 7's final architecture record and five-m
 ## Seed reality
 
 The clinic has exactly **two** `OPEN` slots: `SLT-004` (PRV-002, SPECIALIST, +180m) and
-`SLT-005` (PRV-004, GENERAL, +150m). `PRV-001` owns `APT-001` and `APT-002` (both GENERAL), so both
-suggestions contend for `SLT-005` by design; `PRV-003` is the only PEDIATRIC clinician, so `APT-003`
-has zero alternates and must escalate as `NO_OPTION`.
+`SLT-005` (PRV-004, GENERAL, +150m). Dr. Sarah Chen (`PRV-001`) owns `APT-001` (John Martinez,
+ROUTINE) and `APT-002` (Emily Watson, FOLLOW_UP), both GENERAL visits that contend for `SLT-005` by
+design. Dr. Priya Sharma (`PRV-003`) is the only PEDIATRIC clinician, so `APT-003` (Aisha Patel,
+URGENT) has zero alternates and must escalate as `NO_OPTION`.
 
 `backend/src/main/resources/data.sql` is **Addendum A and is never edited for a test** — test-specific
 rows come from the `TestData` fixture builder (P-04).
@@ -92,5 +93,5 @@ rows come from the `TestData` fixture builder (P-04).
 
 ## Status of this build
 
-The current working tree contains the Phase 0–7 implementation. `mvn test` runs 122 backend tests green
+The current working tree contains the Phase 0–7 implementation. `mvn test` runs 123 backend tests green
 without an LLM key; the frontend has 7 passing tests and a successful production build.

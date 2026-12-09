@@ -68,8 +68,50 @@ class SeedContractTest {
         assertThat(pediatricProviders).containsExactly("PRV-003");
     }
 
+    @Test
+    @DisplayName("AC-FND-02 every provider, slot and appointment matches Addendum A")
+    void seedRowsMatchAddendumA() {
+        assertThat(rows("""
+                select id || '|' || name || '|' || specialty || '|' || status
+                  from providers order by id
+                """))
+                .containsExactly(
+                        "PRV-001|Dr. Sarah Chen|GENERAL|BUSY",
+                        "PRV-002|Dr. James Okonkwo|SPECIALIST|AVAILABLE",
+                        "PRV-003|Dr. Priya Sharma|PEDIATRIC|BUSY",
+                        "PRV-004|Dr. Rahul Verma|GENERAL|AVAILABLE",
+                        "PRV-005|Dr. Ananya Iyer|SPECIALIST|BUSY");
+
+        assertThat(rows("""
+                select id || '|' || provider_id || '|' || duration_minutes || '|' || status
+                  from slots order by id
+                """))
+                .containsExactly(
+                        "SLT-001|PRV-001|30|BOOKED",
+                        "SLT-002|PRV-001|30|BOOKED",
+                        "SLT-003|PRV-003|45|BOOKED",
+                        "SLT-004|PRV-002|30|OPEN",
+                        "SLT-005|PRV-004|30|OPEN",
+                        "SLT-006|PRV-005|60|BOOKED");
+
+        assertThat(rows("""
+                select id || '|' || patient_name || '|' || appointment_type || '|'
+                       || provider_id || '|' || slot_id || '|' || status
+                  from appointments order by id
+                """))
+                .containsExactly(
+                        "APT-001|John Martinez|ROUTINE|PRV-001|SLT-001|CONFIRMED",
+                        "APT-002|Emily Watson|FOLLOW_UP|PRV-001|SLT-002|CONFIRMED",
+                        "APT-003|Aisha Patel|URGENT|PRV-003|SLT-003|CONFIRMED",
+                        "APT-004|Robert Kim|ROUTINE|PRV-005|SLT-006|CONFIRMED");
+    }
+
     private Integer count(String table) {
         return jdbc.queryForObject("select count(*) from " + table, Integer.class);
+    }
+
+    private List<String> rows(String query) {
+        return jdbc.queryForList(query, String.class);
     }
 
     private List<String> confirmedAppointmentsOf(String providerId) {

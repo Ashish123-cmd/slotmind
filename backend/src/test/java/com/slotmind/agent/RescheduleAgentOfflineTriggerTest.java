@@ -58,7 +58,7 @@ class RescheduleAgentOfflineTriggerTest extends AgentLoopTestSupport {
     @DisplayName("AC-AGT-05 BUSY and AVAILABLE changes trigger nothing (D-10)")
     void normalStatusChangesDoNotTriggerTheLoop() throws Exception {
         patchProviderStatus("PRV-004", "BUSY");
-        patchProviderStatus("PRV-002", "AVAILABLE");
+        patchProviderStatus("PRV-003", "AVAILABLE");
 
         assertThat(suggestionCount()).isZero();
         assertThat(appointmentStatus("APT-001")).isEqualTo("CONFIRMED");

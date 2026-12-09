@@ -91,7 +91,7 @@ class ConcurrentAcceptTest {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             Provider provider = providerRepository.findById("PRV-001").orElseThrow();
             Slot firstSlot = slotRepository.findById("SLT-001").orElseThrow();
-            Slot secondSlot = slotRepository.findById("SLT-003").orElseThrow();
+            Slot secondSlot = slotRepository.findById("SLT-002").orElseThrow();
             Appointment first = new Appointment(APPOINTMENT_ONE, "Race Patient One", AppointmentType.ROUTINE,
                     AppointmentStatus.RESCHEDULE_PENDING, provider, firstSlot, 30, LocalDateTime.now());
             Appointment second = new Appointment(APPOINTMENT_TWO, "Race Patient Two", AppointmentType.ROUTINE,

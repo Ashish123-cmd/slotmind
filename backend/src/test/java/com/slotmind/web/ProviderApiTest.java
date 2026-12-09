@@ -55,7 +55,7 @@ class ProviderApiTest {
                         "PRV-001", "PRV-002", "PRV-003", "PRV-004", "PRV-005")))
                 .andExpect(jsonPath("$[0].name").value("Dr. Sarah Chen"))
                 .andExpect(jsonPath("$[0].specialty").value("GENERAL"))
-                .andExpect(jsonPath("$[0].status").value("AVAILABLE"))
+                .andExpect(jsonPath("$[0].status").value("BUSY"))
                 // AC-API-06: a flat DTO, four fields, no entity leakage.
                 .andExpect(jsonPath("$[0].length()").value(4));
     }
@@ -65,7 +65,7 @@ class ProviderApiTest {
     void listProvidersFiltersByStatus() throws Exception {
         mvc.perform(get(PROVIDERS).param("status", "BUSY"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id").value(contains("PRV-002", "PRV-003", "PRV-005")));
+                .andExpect(jsonPath("$[*].id").value(contains("PRV-001", "PRV-003", "PRV-005")));
     }
 
     // ---------------------------------------------------------------- AC-API-01 / AC-API-02
@@ -105,7 +105,7 @@ class ProviderApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
-        assertThat(text("select status from providers where id = 'PRV-001'")).isEqualTo("AVAILABLE");
+        assertThat(text("select status from providers where id = 'PRV-001'")).isEqualTo("BUSY");
     }
 
     @Test
@@ -118,7 +118,7 @@ class ProviderApiTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.message").value(containsString("status")));
 
-        assertThat(text("select status from providers where id = 'PRV-001'")).isEqualTo("AVAILABLE");
+        assertThat(text("select status from providers where id = 'PRV-001'")).isEqualTo("BUSY");
     }
 
     // ---------------------------------------------------------------- AC-DOM-05 over HTTP

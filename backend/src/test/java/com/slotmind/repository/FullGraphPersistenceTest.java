@@ -53,7 +53,7 @@ class FullGraphPersistenceTest {
     void seedRowsMapToEntities() {
         Appointment appointment = appointmentRepository.findById("APT-001").orElseThrow();
 
-        assertThat(appointment.getPatientName()).isEqualTo("John Carter");
+        assertThat(appointment.getPatientName()).isEqualTo("John Martinez");
         assertThat(appointment.getAppointmentType()).isEqualTo(AppointmentType.ROUTINE);
         assertThat(appointment.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
         assertThat(appointment.getDurationMinutes()).isEqualTo(30);
@@ -62,7 +62,7 @@ class FullGraphPersistenceTest {
         assertThat(appointment.getProvider().getId()).isEqualTo("PRV-001");
         assertThat(appointment.getProvider().getName()).isEqualTo("Dr. Sarah Chen");
         assertThat(appointment.getProvider().getSpecialty()).isEqualTo(Specialty.GENERAL);
-        assertThat(appointment.getProvider().getStatus()).isEqualTo(ProviderStatus.AVAILABLE);
+        assertThat(appointment.getProvider().getStatus()).isEqualTo(ProviderStatus.BUSY);
 
         Slot slot = appointment.getSlot();
         assertThat(slot.getId()).isEqualTo("SLT-001");

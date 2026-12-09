@@ -250,10 +250,10 @@ work rather than an apparently healthy schedule that has silently lost a patient
 |---|---|---|
 | 0:00 | Open **Rebooking command center** and the slot panel. | The seed has four confirmed visits and two open slots. The extra booking used `SLT-004`; `SLT-005` is still open. |
 | 0:35 | In **Clinicians**, click **Set offline** beside **Dr. Sarah Chen**. | The PATCH returns without waiting for the worker. |
-| 1:05 | Wait for the next poll (at most five seconds). | Two cards appear for John Carter and Aisha Khan, each with a `PROVIDER_OFFLINE` badge and a readable recommendation. |
+| 1:05 | Wait for the next poll (at most five seconds). | Two cards appear for John Martinez and Emily Watson, each with a `PROVIDER_OFFLINE` badge and a readable recommendation. |
 | 1:45 | Read the first card's reasoning and point to its current/recommended clinician and time. | The default demo uses deterministic rules; do not describe this response as live LLM output. |
-| 2:10 | Click **Accept** on John Carter's card. | That row leaves the queue and the slot panel shows the affected slot changing from open to booked. The panel displays times, provider names, and statuses, not slot IDs. |
-| 2:50 | Click **Accept** on Aisha Khan's card. | `SLT-005` is already booked: the API returns 409, an inline message appears, and Aisha's row remains. |
+| 2:10 | Click **Accept** on John Martinez's card. | That row leaves the queue and the slot panel shows the affected slot changing from open to booked. The panel displays times, provider names, and statuses, not slot IDs. |
+| 2:50 | Click **Accept** on Emily Watson's card. | `SLT-005` is already booked: the API returns 409, an inline message appears, and Emily's row remains. |
 | 3:35 | Run the second fallback command below to cancel `SLT-003`; wait for polling. | The cancelled-slot event uses the same loop. With the remaining candidates ineligible, the card explicitly asks the coordinator to call the patient. |
 | 4:30 | Show the `mvn test` result and this ADR's decision/evidence sections. | The backend suite is green without an LLM key or network dependency. |
 
@@ -287,6 +287,6 @@ The exclusions are listed in ADR-5. The next engineering priorities are:
 
 ## Verification and submission
 
-`mvn test` was run from `backend/` on 2026-12-09: **122 tests, 0 failures, 0 errors**. The project includes
+`mvn test` was run from `backend/` on 2026-12-09: **123 tests, 0 failures, 0 errors**. The project includes
 an application-context test for booting without an LLM key or network. The public GitHub repository was
 confirmed accessible on the same date.

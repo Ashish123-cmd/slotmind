@@ -73,7 +73,7 @@ class SlotApiTest {
     void listSlotsOfOneProvider() throws Exception {
         mvc.perform(get(SLOTS).param("providerId", "PRV-001"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id").value(contains("SLT-001", "SLT-003")));
+                .andExpect(jsonPath("$[*].id").value(contains("SLT-001", "SLT-002")));
     }
 
     @Test
@@ -81,7 +81,7 @@ class SlotApiTest {
     void listSlotsFiltersCompose() throws Exception {
         mvc.perform(get(SLOTS).param("status", "BOOKED").param("providerId", "PRV-001"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id").value(contains("SLT-001", "SLT-003")));
+                .andExpect(jsonPath("$[*].id").value(contains("SLT-001", "SLT-002")));
     }
 
     // ---------------------------------------------------------------- AC-FND-03 + AC-DOM-05

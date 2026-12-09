@@ -49,7 +49,7 @@ class AgentAfterCommitTest extends AgentLoopTestSupport {
         })).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("demonstrate a rollback");
 
-        assertThat(providerStatus("PRV-001")).isEqualTo("AVAILABLE");
+        assertThat(providerStatus("PRV-001")).isEqualTo("BUSY");
         assertThat(suggestionCount()).isZero();
         assertThat(appointmentStatus("APT-001")).isEqualTo("CONFIRMED");
     }

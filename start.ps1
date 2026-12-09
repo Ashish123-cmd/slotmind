@@ -230,6 +230,13 @@ try {
         Pop-Location
     }
 }
+catch {
+    Write-Host ''
+    Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host 'The backend was stopped. Fix the cause above and run .\start.ps1 again.' -ForegroundColor Yellow
+    Write-Host ''
+    exit 1
+}
 finally {
     Stop-BackendFromPidFile
 }
