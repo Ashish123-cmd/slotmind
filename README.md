@@ -32,6 +32,7 @@ mvn spring-boot:run      # http://localhost:8080
 | Error contract | Every failure returns one envelope `{timestamp, status, code, message, path}`; no stack traces leak | `AC-FND-04` (`GlobalExceptionHandlerTest`) |
 | CORS | `http://localhost:5173` and `:4200` allowed for `GET, POST, PATCH, OPTIONS` | `AC-FND-05` |
 | Test harness | Loop's `TaskExecutor` is an injected bean, swappable for a synchronous one in tests | `AC-FND-06` (`SynchronousTaskExecutorTestConfig`) |
+| Test fixtures | `TestData` builder adds providers, slots and appointments on top of the seed; `data.sql` is never edited for a test | `AC-FND-02` (`TestDataFixtureTest`) |
 
 Phases 1–7 (domain → engine → atomic accept → agentic loop → AI → UI → ADR) are next; see
 [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
@@ -54,4 +55,4 @@ rows come from the `TestData` fixture builder (P-04).
 
 ## Status of this build
 
-Prompts P-01…P-03 are complete and pushed; `mvn test` runs 12 tests green from a clean checkout.
+Prompts P-01…P-04 are complete and pushed; `mvn test` runs 15 tests green from a clean checkout.
