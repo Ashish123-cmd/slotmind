@@ -35,6 +35,7 @@ mvn spring-boot:run      # http://localhost:8080
 | Test fixtures | `TestData` builder adds providers, slots and appointments on top of the seed; `data.sql` is never edited for a test | `AC-FND-02` (`TestDataFixtureTest`) |
 | Domain rules | Four explicit state machines (appointment, slot, provider, suggestion) as pure units; an illegal move throws `IllegalStateTransition` and can never half-apply | `AC-DOM-01`…`AC-DOM-05` (`*StateMachineTest`) |
 | Persistence | Four JPA entities own the schema (`schema.sql` deleted); `Slot` carries `@Version`, so a stale write is rejected by the database and a double-booking becomes a 409 | `AC-DOM-11`, `AC-DOM-14` (`FullGraphPersistenceTest`, `SlotOptimisticLockingTest`) |
+| Booking | Booking an `OPEN` slot creates a `CONFIRMED` appointment and flips the slot to `BOOKED` in one transaction; new ids continue the seed series (`APT-005`) | `AC-DOM-10` (`AppointmentServiceBookingTest`) |
 
 Phases 1–7 (domain → engine → atomic accept → agentic loop → AI → UI → ADR) are next; see
 [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
@@ -57,4 +58,4 @@ rows come from the `TestData` fixture builder (P-04).
 
 ## Status of this build
 
-Prompts P-01…P-06 are complete and pushed; `mvn test` runs 32 tests green from a clean checkout.
+Prompts P-01…P-07 are complete and pushed; `mvn test` runs 33 tests green from a clean checkout.
