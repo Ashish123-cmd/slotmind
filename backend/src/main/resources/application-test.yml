@@ -1,7 +1,8 @@
 # Test profile (AC-FND-01): no LLM key, no network, deterministic ordering of async work.
 spring:
   main:
-    # Lets SynchronousTaskExecutorTestConfig replace the loop's TaskExecutor bean by name (AC-FND-06).
+    # Still needed for the odd test-level bean replacement; the loop's executor itself is selected by
+    # @Primary type injection, not by overriding a definition by name (AC-FND-06).
     allow-bean-definition-overriding: true
   datasource:
     url: jdbc:h2:mem:slotmind-test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE

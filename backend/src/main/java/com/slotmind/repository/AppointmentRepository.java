@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -51,4 +52,35 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
     List<Appointment> search(@Param("status") AppointmentStatus status,
                              @Param("providerId") String providerId,
                              @Param("type") AppointmentType type);
+
+    /**
+     * AC-AGT-02 — the offline fan-out: which of this clinician's appointments are still {@code CONFIRMED}?
+     *
+     * <p>Returns ids, not entities. The caller is an {@code AFTER_COMMIT} listener whose transaction has
+     * already committed, so it has no right to a managed entity; and the per-appointment work re-reads
+     * the aggregate inside its own transaction anyway. Ordering is {@code createdAt ASC, id ASC} so a
+     * batch is reproducible and the desk's oldest patient is processed first.
+     */
+    @Query("""
+            select a.id from Appointment a
+             where a.provider.id = :providerId
+               and a.status = :status
+             order by a.createdAt asc, a.id asc
+            """)
+    List<String> findIdsByProviderIdAndStatus(@Param("providerId") String providerId,
+                                              @Param("status") AppointmentStatus status);
+
+    /**
+     * AC-AGT-06 — the slot-cancelled fan-out. A live appointment on the cancelled slot may already be
+     * waiting for a decision ({@code RESCHEDULE_PENDING}) when the slot dies underneath it, so the caller
+     * passes every status that still needs a home.
+     */
+    @Query("""
+            select a.id from Appointment a
+             where a.slot.id = :slotId
+               and a.status in :statuses
+             order by a.createdAt asc, a.id asc
+            """)
+    List<String> findIdsBySlotIdAndStatusIn(@Param("slotId") String slotId,
+                                            @Param("statuses") Collection<AppointmentStatus> statuses);
 }
