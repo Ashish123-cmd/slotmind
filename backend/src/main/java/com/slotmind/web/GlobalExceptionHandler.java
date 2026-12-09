@@ -1,5 +1,6 @@
 package com.slotmind.web;
 
+import com.slotmind.domain.exception.BookingRejectedException;
 import com.slotmind.web.dto.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -60,6 +61,33 @@ public class GlobalExceptionHandler {
                                                              HttpServletRequest request) {
         return envelope(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED",
                 "Method " + ex.getMethod() + " is not supported for " + request.getRequestURI(), request);
+    }
+
+    /**
+     * AC-DOM-13: the body parsed but is not a usable command (blank patient name, missing type/id).
+     * Kept separate from {@link BookingRejectedException} so the desk UI can tell "fix the form" apart
+     * from "the world moved, retry".
+     */
+    @ExceptionHandler(ValidationFailedException.class)
+    public ResponseEntity<ApiError> handleValidationFailed(ValidationFailedException ex,
+                                                           HttpServletRequest request) {
+        return envelope(HttpStatus.BAD_REQUEST, ex.code(), ex.getMessage(), request);
+    }
+
+    /**
+     * AC-DOM-06…09: the domain refused the booking and named the reason in {@code ex.code()}.
+     *
+     * <p>A slot that belongs to another clinician is a contradictory request, so it is a {@code 400};
+     * an unavailable slot and an offline clinician are conflicts with the current state, so they are
+     * {@code 409}. The code — not the status — is what the client branches on.
+     */
+    @ExceptionHandler(BookingRejectedException.class)
+    public ResponseEntity<ApiError> handleBookingRejected(BookingRejectedException ex,
+                                                          HttpServletRequest request) {
+        HttpStatus status = BookingRejectedException.SLOT_PROVIDER_MISMATCH.equals(ex.code())
+                ? HttpStatus.BAD_REQUEST
+                : HttpStatus.CONFLICT;
+        return envelope(status, ex.code(), ex.getMessage(), request);
     }
 
     /**

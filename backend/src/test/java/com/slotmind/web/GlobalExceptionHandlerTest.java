@@ -28,11 +28,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * P-03 — AC-FND-04 (one error envelope for every failure) and AC-FND-05 (CORS for the dev servers).
  *
- * <p>No production controllers exist until Phase 1, so the advice is exercised through a probe
- * controller declared inside this test. Nothing is added to {@code main/} that the product would not
- * otherwise need.
+ * <p>The advice is exercised through a probe controller declared inside this test. Two annotations keep
+ * this slice focused now that real controllers exist (P-09's {@code AppointmentController}): the
+ * {@code controllers} filter stops the scan from dragging in their services, and the {@code @Import}
+ * registers the nested probe, which component scanning can never reach.
  */
-@WebMvcTest
+@WebMvcTest(controllers = GlobalExceptionHandlerTest.ProbeController.class)
 @Import(GlobalExceptionHandlerTest.ProbeController.class)
 @DisplayName("AC-FND-04 every error response uses the standard envelope")
 class GlobalExceptionHandlerTest {
