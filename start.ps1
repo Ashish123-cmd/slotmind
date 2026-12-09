@@ -105,14 +105,29 @@ function Resolve-BackendPort {
 function Stop-BackendFromPidFile {
     if (-not (Test-Path -LiteralPath $backendPidFile)) { return }
 
-    $savedPid = Get-Content -LiteralPath $backendPidFile -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($savedPid) {
-        Write-Host "Stopping backend (PID $savedPid) ..." -ForegroundColor DarkYellow
-        # /T kills the mvn.cmd child tree, otherwise the forked Spring Boot JVM keeps the port.
-        & taskkill.exe /PID $savedPid /T /F 2>$null | Out-Null
-    }
+    $rawPid = Get-Content -LiteralPath $backendPidFile -ErrorAction SilentlyContinue | Select-Object -First 1
+    $savedPid = 0
+    if ($rawPid) { [void][int]::TryParse(([string]$rawPid).Trim(), [ref]$savedPid) }
 
-    Remove-Item -LiteralPath $backendPidFile -ErrorAction SilentlyContinue
+    try {
+        if ($savedPid -gt 0 -and (Get-Process -Id $savedPid -ErrorAction SilentlyContinue)) {
+            Write-Host "Stopping backend (PID $savedPid) ..." -ForegroundColor DarkYellow
+            # /T kills the mvn.cmd child tree, otherwise the forked Spring Boot JVM keeps the port.
+            $previousPreference = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            try {
+                # A process that died a moment ago makes taskkill write to stderr; that is not a failure.
+                & taskkill.exe /PID $savedPid /T /F 2>&1 | Out-Null
+            }
+            finally {
+                $ErrorActionPreference = $previousPreference
+            }
+        }
+    }
+    finally {
+        # Always drop the pid file, even for a stale PID: the next run must not chase a dead process.
+        Remove-Item -LiteralPath $backendPidFile -ErrorAction SilentlyContinue
+    }
 }
 
 if ($Stop) {
