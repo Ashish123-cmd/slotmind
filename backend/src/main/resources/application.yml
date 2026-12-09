@@ -1,0 +1,40 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: slotmind
+  datasource:
+    url: jdbc:h2:mem:slotmind;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    # data.sql must run *after* Hibernate has created/updated the schema (P-06 owns the entities).
+    defer-datasource-initialization: true
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      mode: always
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+slotmind:
+  scheduling:
+    # D-2 / AC-ENG-10: the strategy is resolved per call from this key, never hard-coded.
+    strategy: RULE_BASED
+    ai:
+      # AC-AI-10: no key, no network -> the AI strategy degrades, the rule engine answers.
+      enabled: false
+
+logging:
+  level:
+    org.hibernate.SQL: warn
+    org.hibernate.orm.jdbc.bind: warn
